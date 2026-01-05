@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的3D模型展示</title>
+    <!-- 引入 Three.js 库（在线CDN，无需下载） -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.min.js"></script>
+    <style>
+        /* 基础样式：让3D画布充满整个顶部区域 */
+        body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; font-family: sans-serif; }
+        #model-container {
+            width: 100vw;
+            height: 100vh;
+            background-color: #1a1a1a; /* 深色背景，更好地衬托模型 */
+            position: relative;
+        }
+        #loading-msg {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #ffffff;
+            font-size: 18px;
+        }
+        #model-canvas {
+            width: 100%;
+            height: 100%;
+            display: block; /* 去除canvas默认的空白间隙 */
+        }
+    </style>
+</head>
+<body>
+    <!-- 3D模型将在这个容器内的画布上渲染 -->
+    <div id="model-container">
+        <canvas id="model-canvas"></canvas>
+        <div id="loading-msg">正在召唤3D仙尊，请稍候...</div>
+    </div>
+
+    <script>
+        // ==================== 3D模型加载核心代码 ====================
+        console.log('🚀 开始初始化3D场景...');
+
+        // 1. 创建基础场景、相机和渲染器
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x1a1a1a); // 设置场景背景色
+
+        const container = document.getElementById('model-container');
+        const camera = new THREE.PerspectiveCamera(
+            50, // 视野角度
+            container.clientWidth / container.clientHeight, // 宽高比
+            0.1, // 近截面
+            1000 // 远截面
+        );
+        camera.position.set(0, 1, 5); // 设置相机位置 (x, y, z)
+
+        // 将渲染器关联到我们准备好的画布上
+        const canvas = document.getElementById('model-canvas');
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+        renderer.setSize(container.clientWidth, container.clientHeight);
+        renderer.setPixelRatio(window.devicePixelRatio);
+
+        // 2. 添加基本光源（无光则模型漆黑一片）
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.6); // 环境光
+        scene.add(ambientLight);
+        const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8); // 平行光
+        directionalLight.position.set(5, 10, 7);
+        scene.add(directionalLight);
+
+        // 3. 加载你的3D模型文件
+        const loader = new THREE.GLTFLoader();
+
+        // !!!!!!!!!! 【重要】这是你唯一需要修改的地方 !!!!!!!!!!
+        // 将 'YOUR_MODEL_FILE_NAME.glb' 替换成你真实的模型文件名
+        // 例如，如果你的文件叫 'huazi.glb'，就改为 'huazi.glb'
+        const MODEL_FILE_NAME = 'huazi.glb';
+
+        console.log(`📦 正在尝试加载模型: "${MODEL_FILE_NAME}"`);
+
+        loader.load(
+            MODEL_FILE_NAME, // 模型文件路径
+            // 加载成功的回调函数
+            function(gltf) {
+                console.log('✅ 3D模型加载成功!');
+                document.getElementById('loading-msg').style.display = 'none'; // 隐藏加载提示
+                const model = gltf.scene;
+                scene.add(model); // 将模型添加到场景中
+                // 你可以在这里调整模型的位置、角度、大小
+                // model.scale.set(1.5, 1.5, 1.5); // 放大1.5倍
+                // model.position.y = -1; // 向下移动
+            },
+            // 加载进度的回调函数（可选）
+            function(xhr) {
+                const percent = Math.floor((xhr.loaded / xhr.total) * 100);
+                document.getElementById('loading-msg').innerText = `加载中... ${percent}%`;
+                console.log(`📥 加载进度: ${percent}%`);
+            },
+            // 加载失败的回调函数
+            function(error) {
+                console.error('❌ 模型加载失败:', error);
+                document.getElementById('loading-msg').innerText = '模型加载失败，请检查控制台(F12)';
+                document.getElementById('loading-msg').style.color = '#ff6b6b';
+            }
+        );
+
+        // 4. 动画循环：让场景持续渲染（必须）
+        function animate() {
+            requestAnimationFrame(animate);
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        // 5. 处理窗口大小变化，让3D画布自适应
+        window.addEventListener('resize', function() {
+            camera.aspect = container.clientWidth / container.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(container.clientWidth, container.clientHeight);
+        });
+
+        console.log('🎉 3D场景初始化完成，等待模型加载。');
+    </script>
+</body>
+</html>
